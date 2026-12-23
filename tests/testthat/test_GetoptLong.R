@@ -380,3 +380,46 @@ test_that("test `multi-word option`", {
 	GetoptLong(spec, argv_str = "--no_foo 1");       expect_that(no_foo, equals(1));   rm(no_foo)
 
 })
+
+test_that("test `subCommands` respects `__prefix__`", {
+	on.exit(GetoptLong.options(RESET = TRUE), add = TRUE)
+	d = tempfile()
+	dir.create(d)
+	on.exit(unlink(d, recursive = TRUE), add = TRUE)
+
+	sub1 = file.path(d, "sub1.R")
+	writeLines(c(
+		'cat("SUB_PREFIX:", GetoptLong.options("__prefix__"), "\n", sep = "")',
+		'GetoptLong("foo=i", "foo desc", envir = environment())'
+	), sub1)
+
+	GetoptLong.options("__prefix__" = NULL)
+	expect_that(
+		subCommands("sub1", sub1, "sub1 desc", argv_str = ""),
+		prints_text("Usage: Rscript foo\\.R \\[command\\] \\[options\\]")
+	)
+	expect_that(
+		subCommands("sub1", sub1, "sub1 desc", argv_str = "sub1 --foo 1"),
+		prints_text("SUB_PREFIX:Rscript foo\\.R sub1")
+	)
+	expect_that(GetoptLong.options("__prefix__"), equals(NULL))
+
+	GetoptLong.options("__prefix__" = "gcap")
+	expect_that(
+		subCommands("sub1", sub1, "sub1 desc", argv_str = ""),
+		prints_text("Usage: gcap \\[command\\] \\[options\\]")
+	)
+	expect_that(
+		subCommands("sub1", sub1, "sub1 desc", argv_str = "--help"),
+		prints_text("Usage: gcap \\[command\\] \\[options\\]")
+	)
+	expect_that(
+		subCommands("sub1", sub1, "sub1 desc", argv_str = "unknown"),
+		prints_text("Usage: gcap \\[command\\] \\[options\\]")
+	)
+	expect_that(
+		subCommands("sub1", sub1, "sub1 desc", argv_str = "sub1 --foo 1"),
+		prints_text("SUB_PREFIX:gcap sub1")
+	)
+	expect_that(GetoptLong.options("__prefix__"), equals("gcap"))
+})

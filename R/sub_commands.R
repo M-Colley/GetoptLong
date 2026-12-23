@@ -209,8 +209,13 @@ subCommands = function(..., help_head = NULL, help_foot = NULL, argv_str = NULL)
 	}
 
 	script = spec[spec[, 1] == cmd, 2]
-	GetoptLong.options("__prefix__" = paste0("Rscript ", script_name, " ", cmd))
-	on.exit(GetoptLong.options("__prefix__" = NULL))
+	old_prefix = GetoptLong.options("__prefix__")
+	if(is.null(old_prefix)) {
+		GetoptLong.options("__prefix__" = paste0("Rscript ", script_name, " ", cmd))
+	} else {
+		GetoptLong.options("__prefix__" = paste0(old_prefix, " ", cmd))
+	}
+	on.exit(GetoptLong.options("__prefix__" = old_prefix), add = TRUE)
 
 	source_script(script, argv_str = ARGV_string)
 }
@@ -234,8 +239,12 @@ print_help_msg_sub_commands = function(spec, file = stderr(), script_name = NULL
 			cat("\n", file = file)
 		}
 
-	    qqcat("Usage: Rscript @{script_name} [command] [options]\n", file = file)
-	    qqcat("\n", file = file)
+		if(is.null(GetoptLong.options("__prefix__"))) {
+			qqcat("Usage: Rscript @{script_name} [command] [options]\n", file = file)
+		} else {
+			qqcat("Usage: @{GetoptLong.options('__prefix__')} [command] [options]\n", file = file)
+		}
+		qqcat("\n", file = file)
 
 	    for(ig in seq_along(opt_group)) {
 
